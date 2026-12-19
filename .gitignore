@@ -1,0 +1,7 @@
+node_modules/
+target/
+.angular/
+data/
+.env
+backend/src/main/resources/static/
+*.log

@@ -1,0 +1,41 @@
+# Configuration par défaut : base H2 embarquée dans le dossier ./data, port 8080.
+# Chaque valeur peut être remplacée par une variable d'environnement (ex. SERVER_PORT=9090).
+server:
+  port: ${SERVER_PORT:8080}
+  servlet:
+    session:
+      timeout: 8h
+
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:h2:file:${APP_DATA_DIR:./data}/affectation;AUTO_SERVER=FALSE}
+    username: ${DB_USER:sa}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate.jdbc.time_zone: ${TZ:Africa/Casablanca}
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+  h2:
+    console:
+      enabled: false
+  main:
+    banner-mode: off
+
+app:
+  security:
+    username: ${APP_USERNAME:admin}
+    password: ${APP_PASSWORD:}
+  notify:
+    # Optionnel : secrets par variables d'environnement plutôt que dans le back-office.
+    twilio-auth-token: ${TWILIO_AUTH_TOKEN:}
+    http-auth-header: ${SMS_GATEWAY_AUTH_HEADER:}
+
+logging:
+  level:
+    root: INFO
+    org.hibernate.SQL: WARN

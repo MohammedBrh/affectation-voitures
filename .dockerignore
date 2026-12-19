@@ -1,0 +1,5 @@
+**/node_modules
+**/target
+**/.angular
+data
+backend/src/main/resources/static
