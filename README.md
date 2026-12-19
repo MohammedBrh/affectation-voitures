@@ -15,13 +15,17 @@ automatiquement le chauffeur.
 |---|---|
 | **Affectations** (accueil) | Toutes les affectations (aujourd'hui, à venir, 7 jours, toutes), recherche, statut. Pour chaque affectation : envoyer les détails à la personne ou au chauffeur par **WhatsApp**, **SMS** ou **appel**, copier le message, renvoyer la notification au chauffeur. |
 | **Voitures** | Ajouter, modifier, mettre hors service, supprimer. |
-| **Chauffeurs** | Ajouter, modifier, marquer inactif, supprimer. Leur numéro reçoit la notification automatique. |
+| **Chauffeurs** | Ajouter, modifier, marquer inactif, supprimer, choisir comment le prévenir (SMS, WhatsApp, les deux, jamais). |
 | **Personnel** | Employés de la société et personnes **externes** (visiteurs, clients...). |
-| **Back-office** | Notification automatique du chauffeur (SMS ou WhatsApp), fournisseur, modèles de message, test d'envoi. |
+| **Configuration** | Quand prévenir le chauffeur, SMS et WhatsApp réglés séparément (fournisseur, identifiants), texte de tous les messages avec aperçu, test d'envoi. |
 
 Une affectation peut viser une personne enregistrée **ou** un nom saisi librement pour une personne
 hors société (avec option pour l'ajouter à la liste du personnel). L'appli signale quand un chauffeur
 ou une voiture est déjà pris le même jour.
+
+L'interface s'adapte au téléphone : menu en bas, listes en cartes, fenêtres de saisie en plein écran.
+
+Le **guide d'utilisation** en PDF est dans `docs/Guide-utilisation.pdf`.
 
 ### WhatsApp, SMS, appel depuis l'écran d'accueil
 
@@ -29,18 +33,20 @@ Les boutons utilisent des liens standard (`https://wa.me/...`, `sms:`, `tel:`). 
 l'appli SMS ou le téléphone **de l'appareil qui consulte l'appli**, avec le message déjà rédigé.
 Aucun compte ni API payante n'est nécessaire. Sur un PC, WhatsApp s'ouvre dans WhatsApp Web ou Desktop.
 
-Les numéros saisis en local (`06...`, `07...`) sont convertis avec l'indicatif du back-office (212 par défaut).
+Les numéros saisis en local (`06...`, `07...`) sont convertis avec l'indicatif de la Configuration (212 par défaut).
 
-### Notification automatique du chauffeur
+### Notification automatique du chauffeur (page Configuration)
 
-Dans **Back-office**, coche « Envoyer un message au chauffeur quand une personne lui est affectée »
-et choisis le canal (SMS ou WhatsApp) et le fournisseur :
+- **Quand :** à l'affectation, à la modification, à l'annulation (trois cases).
+- **Par où :** SMS et WhatsApp ont chacun un interrupteur et leur propre fournisseur. Sur la fiche d'un
+  chauffeur, on peut limiter à SMS, à WhatsApp, ou ne jamais le prévenir.
 
-| Fournisseur | Usage |
-|---|---|
-| **Journal seulement** (par défaut) | Rien n'est envoyé : le message est écrit dans les logs. Pour tester. |
-| **Twilio** | Account SID, auth token et numéro expéditeur. SMS ou WhatsApp. |
-| **Passerelle HTTP** | N'importe quelle API d'opérateur SMS ou WhatsApp appelable par URL (GET ou POST). Variables `{to}`, `{to_digits}`, `{message}`, `{channel}`. |
+| Fournisseur | SMS | WhatsApp | Usage |
+|---|---|---|---|
+| **Journal seulement** (par défaut) | oui | oui | Rien n'est envoyé : le message est écrit dans les logs. Pour tester. |
+| **Twilio** | oui | oui | Account SID, auth token, numéro expéditeur par canal. |
+| **WhatsApp Cloud API (Meta)** | - | oui | Phone number ID, jeton d'accès, modèle approuvé optionnel avec ses variables. |
+| **Passerelle HTTP** | oui | oui | N'importe quelle API appelable par URL (GET ou POST). Variables `{to}`, `{to_digits}`, `{message}`, `{channel}`. |
 
 Exemples de passerelle HTTP :
 
@@ -49,15 +55,21 @@ GET  https://passerelle.exemple/api/send?to={to_digits}&text={message}
 POST https://passerelle.exemple/api/messages   corps : {"to":"{to}","message":"{message}"}
 ```
 
-Le résultat de chaque envoi (envoyé, simulé, échec avec la raison) s'affiche sur l'affectation.
+Le résultat de chaque envoi (envoyé, simulé, en partie, échec avec la raison) s'affiche sur l'affectation.
 Un échec d'envoi n'empêche jamais d'enregistrer l'affectation.
 
-Pour WhatsApp Business (Twilio ou Meta), un message libre n'est accepté que si le chauffeur a écrit
-au numéro dans les dernières 24 h ; sinon il faut un modèle de message approuvé chez le fournisseur.
+WhatsApp n'accepte un message libre que si le chauffeur a écrit au numéro dans les dernières 24 h ;
+sinon il faut un modèle de message approuvé chez Meta (ou Twilio).
 
-Les secrets (jeton Twilio, en-tête d'autorisation) ne sont jamais renvoyés au navigateur. Tu peux
-aussi les passer en variables d'environnement (`TWILIO_AUTH_TOKEN`, `SMS_GATEWAY_AUTH_HEADER`),
-qui passent avant le back-office.
+### Messages
+
+Six textes sont modifiables dans la Configuration, avec aperçu et nombre de SMS : chauffeur (nouvelle
+affectation, modification, annulation), personne transportée (détails, annulation) et message de test.
+Variables : `{personne}` `{telephone_personne}` `{chauffeur}` `{telephone_chauffeur}` `{vehicule}`
+`{immatriculation}` `{date}` `{heure}` `{depart}` `{destination}` `{note}` `{societe}`.
+
+Les secrets (jetons, en-têtes d'autorisation) ne sont jamais renvoyés au navigateur. Ils peuvent aussi
+être passés en variables d'environnement, qui passent avant la Configuration.
 
 ## Connexion
 
@@ -114,7 +126,11 @@ Restart=always
 WantedBy=multi-user.target
 ```
 
-**Option 2 : Docker** (aucun Java ni Node à installer sur le serveur) :
+**Option 2 : Docker** (aucun Java ni Node à installer sur le serveur). `Dockerfile` utilise le jar déjà
+compilé de `dist/` (une seule étape, idéal pour les hébergeurs gratuits) ; `Dockerfile.build` recompile tout.
+Après une modification du code, lancer `./build.sh` puis copier le jar dans `dist/`.
+
+
 
 ```bash
 cp .env.example .env      # puis choisis APP_PASSWORD
@@ -130,17 +146,27 @@ l'authentification HTTP Basic, qui doit passer en HTTPS.
 
 | Variable | Par défaut | Rôle |
 |---|---|---|
-| `SERVER_PORT` | `8080` | Port HTTP |
+| `PORT` ou `SERVER_PORT` | `8080` | Port HTTP (`PORT` est celui que donnent Render et d'autres hébergeurs) |
 | `APP_USERNAME` / `APP_PASSWORD` | `admin` / aléatoire | Compte de connexion |
 | `APP_DATA_DIR` | `./data` | Dossier de la base H2 |
 | `DB_URL`, `DB_USER`, `DB_PASSWORD` | H2 fichier | Autre base (voir ci-dessous) |
-| `TWILIO_AUTH_TOKEN` | vide | Jeton Twilio (remplace celui du back-office) |
-| `SMS_GATEWAY_AUTH_HEADER` | vide | En-tête Authorization de la passerelle HTTP |
+| `TWILIO_AUTH_TOKEN` | vide | Jeton Twilio (remplace celui de la Configuration) |
+| `META_ACCESS_TOKEN` | vide | Jeton WhatsApp Cloud API de Meta |
+| `SMS_GATEWAY_AUTH_HEADER` | vide | En-tête Authorization de la passerelle HTTP des SMS |
+| `WHATSAPP_GATEWAY_AUTH_HEADER` | vide | En-tête Authorization de la passerelle HTTP WhatsApp |
 | `TZ` | `Africa/Casablanca` | Fuseau horaire |
+| `APP_DEMO_DATA` | `false` | `true` : charge des voitures, chauffeurs et affectations d'exemple si la base est vide (démo) |
 
-### Utiliser MySQL ou MariaDB
+### Utiliser PostgreSQL, MySQL ou MariaDB
 
-Le pilote MySQL est inclus. Crée une base vide, puis :
+Les pilotes PostgreSQL et MySQL sont inclus. Exemple PostgreSQL :
+
+```bash
+DB_URL="jdbc:postgresql://localhost:5432/affectation" DB_USER=affectation DB_PASSWORD=... \
+  APP_PASSWORD=... java -jar affectation-voitures.jar
+```
+
+Exemple MySQL : Crée une base vide, puis :
 
 ```bash
 DB_URL="jdbc:mysql://localhost:3306/affectation?serverTimezone=Africa/Casablanca" \
@@ -154,6 +180,9 @@ Les tables sont créées automatiquement au premier démarrage.
 
 Avec H2, arrête l'appli et copie le dossier `data`. C'est toute la base.
 
+Le fichier `render.yaml` prépare un déploiement sur Render avec une base PostgreSQL externe.
+L'adresse `/health` répond « ok » sans connexion, pour les contrôles de l'hébergeur.
+
 ## API
 
 | Méthode | Chemin |
@@ -164,7 +193,7 @@ Avec H2, arrête l'appli et copie le dossier `data`. C'est toute la base.
 | PATCH | `/api/assignments/{id}/status` |
 | POST | `/api/assignments/{id}/notify-driver` |
 | GET / PUT | `/api/settings` |
-| POST | `/api/settings/test` |
+| POST | `/api/settings/test` (`{"channel":"SMS"|"WHATSAPP","phone":"06..."}`) |
 
 ## Tests
 
@@ -172,5 +201,5 @@ Avec H2, arrête l'appli et copie le dossier `data`. C'est toute la base.
 cd backend && mvn test
 ```
 
-Les tests couvrent l'API complète, la conversion des numéros et les fournisseurs Twilio et HTTP
+Les tests couvrent l'API complète, la conversion des numéros et les fournisseurs Twilio, Meta et HTTP
 contre un faux serveur local : aucun vrai message n'est envoyé.

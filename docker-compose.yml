@@ -1,16 +1,20 @@
 # Lancement : docker compose up -d --build   puis http://<serveur>:8080
 services:
   app:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile.build
     image: affectation-voitures:1.0
     ports:
       - "8080:8080"
     environment:
       APP_USERNAME: ${APP_USERNAME:-admin}
       APP_PASSWORD: ${APP_PASSWORD:?Définis APP_PASSWORD dans le fichier .env}
-      # Optionnel : secrets des fournisseurs ici plutôt que dans le back-office
+      # Optionnel : secrets des fournisseurs ici plutôt que dans la page Configuration
       TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      META_ACCESS_TOKEN: ${META_ACCESS_TOKEN:-}
       SMS_GATEWAY_AUTH_HEADER: ${SMS_GATEWAY_AUTH_HEADER:-}
+      WHATSAPP_GATEWAY_AUTH_HEADER: ${WHATSAPP_GATEWAY_AUTH_HEADER:-}
     volumes:
       - affectation-data:/app/data
     restart: unless-stopped
